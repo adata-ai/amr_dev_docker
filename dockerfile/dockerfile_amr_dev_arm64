@@ -1,5 +1,5 @@
 # AMR development image: ROS 2 Humble on Ubuntu 22.04, with librealsense v2.58.3
-# and the dependencies of micro_ros, realsense-ros and sllidar_ros2.
+# and the dependencies of micro_ros, realsense-ros, sllidar_ros2 and amr_description.
 # Single stage, no CUDA. Build it with docker/scripts/build.sh; the build context
 # is the docker folder.
 FROM ros:humble-ros-base-jammy
@@ -40,7 +40,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ldconfig && \
     rm -rf /tmp/librealsense
 
-# Dependencies of the three repositories, resolved by rosdep from their package.xml.
+# Dependencies of the four repositories, resolved by rosdep from their package.xml.
 # The sources are removed afterwards; the workspace is mounted at run time.
 # librealsense2 is skipped so apt does not install a second, different SDK.
 ARG REPO_BRANCH=main
@@ -48,6 +48,7 @@ RUN mkdir -p /tmp/deps/src && cd /tmp/deps/src && \
     git clone --depth 1 -b ${REPO_BRANCH} https://github.com/adata-ai/micro_ros.git && \
     git clone --depth 1 -b ${REPO_BRANCH} https://github.com/adata-ai/realsense-ros.git && \
     git clone --depth 1 -b ${REPO_BRANCH} https://github.com/adata-ai/sllidar_ros2.git && \
+    git clone --depth 1 -b ${REPO_BRANCH} https://github.com/adata-ai/amr_description.git && \
     apt-get update && \
     rosdep update --rosdistro humble && \
     rosdep install --from-paths /tmp/deps/src --ignore-src -r -y --skip-keys=librealsense2 && \

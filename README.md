@@ -1,6 +1,6 @@
 # 開發用 container
 
-ROS 2 Humble 的 container（Ubuntu 22.04、arm64），用來在 AMR 的 MIC-732 上編譯與執行 [micro_ros](https://github.com/adata-ai/micro_ros)、[realsense-ros](https://github.com/adata-ai/realsense-ros) 和 [sllidar_ros2](https://github.com/adata-ai/sllidar_ros2)。
+ROS 2 Humble 的 container（Ubuntu 22.04、arm64），用來在 AMR 的 MIC-732 上編譯與執行 [micro_ros](https://github.com/adata-ai/micro_ros)、[realsense-ros](https://github.com/adata-ai/realsense-ros)、[sllidar_ros2](https://github.com/adata-ai/sllidar_ros2) 和 [amr_description](https://github.com/adata-ai/amr_description)。
 
 ## 已驗證環境
 
@@ -24,7 +24,7 @@ ROS 2 Humble 的 container（Ubuntu 22.04、arm64），用來在 AMR 的 MIC-732
 
 - Ubuntu 22.04 上的 ROS 2 Humble desktop（含 RViz）
 - librealsense **v2.58.3**，從原始碼編譯，使用 V4L2 後端、不開 CUDA。相機透過主機的 kernel 驅動存取，所以主機的 kernel 要打 RealSense patch。
-- 三個 repo 的相依套件，build 時用 rosdep 安裝。repo 本身不在 image 裡，而是放在你的 workspace，執行時掛載進 container。
+- 四個 repo 的相依套件，build 時用 rosdep 安裝。repo 本身不在 image 裡，而是放在你的 workspace，執行時掛載進 container。
 
 | 檔案 | 用途 |
 |---|---|
@@ -163,6 +163,7 @@ cd ~/amr_dev/ros2_ws/src
 git clone -b main https://github.com/adata-ai/micro_ros.git
 git clone -b main https://github.com/adata-ai/realsense-ros.git
 git clone -b main https://github.com/adata-ai/sllidar_ros2.git
+git clone -b main https://github.com/adata-ai/amr_description.git
 ```
 
 再 clone 本 repo。指令最後的路徑會把資料夾改名成 `docker`，**不要省略**，後面的步驟都用這個名稱：
@@ -245,7 +246,7 @@ colcon build --symlink-install
 source install/setup.bash
 ```
 
-在 MIC-732 上約需 2 分半鐘，最後應該是 `Summary: 7 packages finished`，沒有 `failed` 或 `aborted`。出現 `packages had stderr output` 是編譯警告，不影響使用。
+在 MIC-732 上約需 2 分半鐘，最後應該是 `Summary: 8 packages finished`，沒有 `failed` 或 `aborted`。出現 `packages had stderr output` 是編譯警告，不影響使用。
 
 `install/setup.bash` 存在之後，新開的 shell 會自動 source。
 
@@ -258,8 +259,9 @@ container 和 workspace 到這裡就準備好了，原始碼和編譯都不用�
 | [micro_ros](https://github.com/adata-ai/micro_ros) | CCU |
 | [sllidar_ros2](https://github.com/adata-ai/sllidar_ros2) | 前、後 LiDAR |
 | [realsense-ros](https://github.com/adata-ai/realsense-ros) | 前、後深度相機 |
+| [amr_description](https://github.com/adata-ai/amr_description) | 車體模型和感測器位置，用來在 RViz 同時看所有感測器 |
 
-每個驅動各用一個終端機，都在 container 裡執行。CCU、LiDAR 和相機一次都只能給一個程式使用，啟動前先在**主機上**用 `docker ps` 查看，會用到同樣裝置的其他 container 要先用 `docker stop <container_name>` 停掉。重開機後也要再確認一次。
+每個 repo 各用一個終端機，都在 container 裡執行。CCU、LiDAR 和相機一次都只能給一個程式使用，啟動前先在**主機上**用 `docker ps` 查看，會用到同樣裝置的其他 container 要先用 `docker stop <container_name>` 停掉。重開機後也要再確認一次。
 
 ## 維護
 
