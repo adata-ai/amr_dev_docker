@@ -246,7 +246,7 @@ colcon build --symlink-install
 source install/setup.bash
 ```
 
-在 MIC-732 上約需 2 分半鐘，最後應該是 `Summary: 8 packages finished`，沒有 `failed` 或 `aborted`。出現 `packages had stderr output` 是編譯警告，不影響使用。
+在 MIC-732 上約需 2 分半鐘，最後應該是 `Summary: 9 packages finished`，沒有 `failed` 或 `aborted`。出現 `packages had stderr output` 是編譯警告，不影響使用。
 
 `install/setup.bash` 存在之後，新開的 shell 會自動 source。
 
