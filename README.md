@@ -2,6 +2,8 @@
 
 ROS 2 Humble 的 container（Ubuntu 22.04、arm64），用來在 AMR 的 MIC-732 上編譯與執行 [micro_ros](https://github.com/adata-ai/micro_ros)、[realsense-ros](https://github.com/adata-ai/realsense-ros)、[sllidar_ros2](https://github.com/adata-ai/sllidar_ros2) 和 [amr_description](https://github.com/adata-ai/amr_description)。
 
+第一次使用請看[操作文件](docs/MIC732_AMR_開發版操作文件.md)，它從檢查主機開始，一步一步帶到所有感測器都有資料。本 README 說明 container 本身的細節和維護方式。
+
 ## 已驗證環境
 
 | 項目 | 版本 |
