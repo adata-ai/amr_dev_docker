@@ -1,6 +1,6 @@
 # MIC-732 AMR 開發版操作文件（ROS 2 Humble）
 
-照著本文件，從一台 AMR 開始，把開發環境建起來，讓 CCU、兩顆光達、深度相機（`base` 兩顆、`nurse` 三顆）的資料出現在 ROS 2 topic 上，並在 RViz 和車體模型一起顯示。
+照著本文件，從一台 AMR 開始，把開發環境建起來，讓 CCU、兩顆光達、深度相機（`all` 兩顆、`nurse` 三顆）的資料出現在 ROS 2 topic 上，並在 RViz 和車體模型一起顯示。`all` 是完整的 AMR50 底盤，`nurse` 是 `all` 加上上層櫃體。
 
 - 每一步最後都有「**確認**」，結果符合再往下做。
 - 指令會標明在**主機上**或 **container 裡**執行。提示字元是 `amr@...` 時就是在 container 裡。
@@ -188,7 +188,7 @@ source install/setup.bash
 rs-enumerate-devices -s
 ```
 
-**確認：** `base` 車型列出兩顆 `RealSense D435I`（前、後），`nurse` 車型列出三顆（前、後、上層），韌體是 5.17.3.10 或更新。
+**確認：** `all` 車型列出兩顆 `RealSense D435I`（前、後），`nurse` 車型列出三顆（前、後、上層），韌體是 5.17.3.10 或更新。
 
 ### 6-2 分辨前、後、上層相機
 
@@ -220,7 +220,7 @@ nano ~/amr_dev/ros2_ws/src/realsense-ros/realsense2_camera/config/rs_camera.yaml
 
 - `<front_camera_serial_number>` 換成前相機的序號
 - `<rear_camera_serial_number>` 換成後相機的序號
-- `nurse` 車型：上層相機預設**不會啟動**，檔案最後的 `top_stereo_camera` 整段是註解。要啟動時，把 `- name: 'top_stereo_camera'` 到最後一行開頭的 `# ` 都刪掉（井字號和後面一個空格），讓 `- name` 和前兩顆對齊，再把 `<top_camera_serial_number>` 換成上層相機的序號。`base` 車型不用改這段
+- `nurse` 車型：上層相機預設**不會啟動**，檔案最後的 `top_stereo_camera` 整段是註解。要啟動時，把 `- name: 'top_stereo_camera'` 到最後一行開頭的 `# ` 都刪掉（井字號和後面一個空格），讓 `- name` 和前兩顆對齊，再把 `<top_camera_serial_number>` 換成上層相機的序號。`all` 車型不用改這段
 
 引號要保留。改完不用重新編譯，重新 launch 就生效。
 
@@ -297,7 +297,7 @@ ros2 topic hz /rear_scan_ori
 ros2 launch realsense2_camera rs_camera.launch.py
 ```
 
-**確認：** 視窗 1 出現 `RealSense Node Is Up!`，`base` 兩次、`nurse` 三次。相機依序啟動，每顆間隔 5 秒，`base` 約需 6 秒，`nurse` 約需 11 秒。
+**確認：** 視窗 1 出現 `RealSense Node Is Up!`，`all` 兩次、`nurse` 三次。相機依序啟動，每顆間隔 5 秒，`all` 約需 6 秒，`nurse` 約需 11 秒。
 
 全部就緒後，視窗 2 執行，約 1 分半鐘：
 
@@ -332,9 +332,9 @@ for t in top_stereo_camera/color/image_raw top_stereo_camera/depth/image_rect_ra
 | 1 | `ros2 run micro_ros_agent micro_ros_agent serial --dev /dev/ttyACM0` |
 | 2 | `ros2 launch sllidar_ros2 amr_lidar.launch.py` |
 | 3 | `ros2 launch realsense2_camera rs_camera.launch.py` |
-| 4 | `ros2 launch amr_description display.launch.py variant:=base` |
+| 4 | `ros2 launch amr_description display.launch.py variant:=all` |
 
-視窗 4 會開 RViz 顯示車體模型。`variant` 依車型選 `base` 或 `nurse`。不需要畫面時加上 `rviz:=false`。
+視窗 4 會開 RViz 顯示車體模型。`variant` 依車型選 `all` 或 `nurse`。不需要畫面時加上 `rviz:=false`。
 
 **確認：** 再開一個視窗，量主要的 topic，約 1 分鐘：
 
