@@ -174,7 +174,7 @@ git clone -b main https://github.com/adata-ai/amr_dev_docker.git ~/amr_dev/docke
 
 ## 2. 建立 image
 
-請直接在要使用的 MIC-732 上建 image。過程需要連網，約需 20 分鐘，網路慢時會更久，完成後的 image 約 5 GB。
+請直接在要使用的 MIC-732 上建 image。過程需要連網，約需 20～40 分鐘，依網路速度而定，完成後的 image 約 5 GB。
 
 在**主機上**用一般使用者執行，**不要加 `sudo`**，因為 script 會把目前使用者的 UID 和 GID 帶進 image：
 
