@@ -165,7 +165,7 @@ git clone -b main https://github.com/adata-ai/realsense-ros.git
 git clone -b main https://github.com/adata-ai/sllidar_ros2.git
 ```
 
-再把本 repo clone 成 `~/amr_dev/docker`：
+再 clone 本 repo。指令最後的路徑會把資料夾改名成 `docker`，**不要省略**，後面的步驟都用這個名稱：
 
 ```bash
 git clone -b main https://github.com/adata-ai/amr_dev_docker.git ~/amr_dev/docker
