@@ -1,0 +1,151 @@
+# CD for a release tag vX.Y.Z on main. The image is pushed by digest only, then that
+# exact digest is pulled and tested, and only then tagged as the private
+# adatarobotrd/amr_ros2_dev:vX.Y.Z-rc. A second job creates the draft release;
+# publishing it after the field test starts promote.yml.
+name: CD
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  RD_REPO: adatarobotrd/amr_ros2_dev
+
+jobs:
+  build-rc:
+    name: build-rc
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    environment: dockerhub-rc
+    outputs:
+      digest: ${{ steps.result.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check that the tag is a release on main
+        run: scripts/ci/check_tag.sh "$GITHUB_REF_NAME" "$GITHUB_SHA"
+
+      - name: Check that the -rc repository is private
+        run: scripts/ci/assert_private.sh "$RD_REPO" privacy-probe
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: adatarobotrd
+          password: ${{ secrets.DOCKERHUB_RD_TOKEN }}
+
+      - name: Check for an existing -rc
+        id: existing
+        run: scripts/ci/check_existing_rc.sh "$RD_REPO" "$GITHUB_REF_NAME" "$GITHUB_SHA"
+
+      - name: Lint
+        if: steps.existing.outputs.exists != 'true'
+        run: scripts/ci/lint.sh
+
+      - name: Check librealsense against realsense-ros
+        if: steps.existing.outputs.exists != 'true'
+        run: scripts/ci/check_versions.sh
+
+      - name: Free disk space
+        if: steps.existing.outputs.exists != 'true'
+        run: scripts/ci/free_disk.sh
+
+      - name: Build and push by digest
+        id: build
+        if: steps.existing.outputs.exists != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: dockerfile/dockerfile_amr_dev_arm64
+          platforms: linux/arm64
+          provenance: mode=max
+          sbom: true
+          outputs: type=image,name=docker.io/${{ env.RD_REPO }},push-by-digest=true,name-canonical=true,push=true
+          labels: |
+            org.opencontainers.image.title=amr_ros2_dev
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ github.ref_name }}
+          cache-from: type=registry,ref=${{ env.RD_REPO }}:buildcache
+          cache-to: type=registry,ref=${{ env.RD_REPO }}:buildcache,mode=max,image-manifest=true,oci-mediatypes=true
+
+      - name: Pull the pushed digest
+        if: steps.existing.outputs.exists != 'true'
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          docker buildx prune -af > /dev/null
+          docker pull "$RD_REPO@$DIGEST"
+          docker tag "$RD_REPO@$DIGEST" amr_ros2_dev:test
+
+      - name: Test the image
+        if: steps.existing.outputs.exists != 'true'
+        run: scripts/ci/test_image.sh amr_ros2_dev:test
+
+      - name: Scan for vulnerabilities (report only)
+        if: steps.existing.outputs.exists != 'true'
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy@sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7 \
+            image --scanners vuln --severity HIGH,CRITICAL --format json --quiet amr_ros2_dev:test \
+            > trivy.json
+          {
+            echo "### Vulnerabilities (HIGH / CRITICAL, report only)"
+            jq -r '[.Results[]?.Vulnerabilities[]?.Severity] | group_by(.) | map("- \(.[0]): \(length)") | .[]' trivy.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Tag the tested digest as -rc
+        if: steps.existing.outputs.exists != 'true'
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          # One source: imagetools makes a carbon copy, so the digest stays the same
+          docker buildx imagetools create -t "$RD_REPO:$GITHUB_REF_NAME-rc" "$RD_REPO@$DIGEST"
+          got=$(docker buildx imagetools inspect "$RD_REPO:$GITHUB_REF_NAME-rc" --format '{{.Manifest.Digest}}')
+          if [[ "$got" != "$DIGEST" ]]; then
+            echo "::error::$RD_REPO:$GITHUB_REF_NAME-rc has digest $got, expected the tested $DIGEST"
+            exit 1
+          fi
+
+      - name: Check that the -rc tag is private
+        run: scripts/ci/assert_private.sh "$RD_REPO" "$GITHUB_REF_NAME-rc"
+
+      - name: Result
+        id: result
+        env:
+          DIGEST: ${{ steps.build.outputs.digest || steps.existing.outputs.digest }}
+        run: |
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+          echo "Pushed **$RD_REPO:$GITHUB_REF_NAME-rc** \`$DIGEST\`" >> "$GITHUB_STEP_SUMMARY"
+
+  draft-release:
+    name: draft-release
+    needs: build-rc
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the draft release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DIGEST: ${{ needs.build-rc.outputs.digest }}
+        run: scripts/ci/draft_release.sh "$GITHUB_REF_NAME" "$RD_REPO:$GITHUB_REF_NAME-rc" "$DIGEST"
