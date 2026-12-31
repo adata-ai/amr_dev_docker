@@ -217,7 +217,7 @@ ros2 launch realsense2_camera rs_launch.py serial_no:=_<serial_number>
 在**主機上**編輯：
 
 ```bash
-nano ~/amr_dev/ros2_ws/src/realsense-ros/realsense2_camera/config/rs_camera.yaml
+vim ~/amr_dev/ros2_ws/src/realsense-ros/realsense2_camera/config/rs_camera.yaml
 ```
 
 - `<front_camera_serial_number>` 換成前相機的序號
