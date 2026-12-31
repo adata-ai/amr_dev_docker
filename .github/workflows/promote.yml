@@ -1,0 +1,51 @@
+# Promote a field-tested -rc image to the public adatarobot/amr_ros2_dev:latest.
+# Normally started by publishing the draft release that cd.yml created. Run it by
+# hand (Actions > Promote > Run workflow) to retry, or with rollback checked to put
+# an older version back on latest. The image is copied by digest, never rebuilt.
+name: Promote
+
+on:
+  release:
+    types: [released]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to promote (vX.Y.Z)
+        required: true
+        type: string
+      rollback:
+        description: Allow replacing latest with an older version
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    name: promote
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: dockerhub-release
+    permissions:
+      contents: write # add the result to the release notes
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Promote
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          ROLLBACK: ${{ inputs.rollback || 'false' }}
+          RD_TOKEN: ${{ secrets.DOCKERHUB_RD_TOKEN }}
+          RELEASE_TOKEN: ${{ secrets.DOCKERHUB_RELEASE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: scripts/ci/promote.sh
