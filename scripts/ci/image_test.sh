@@ -18,7 +18,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 main() {
     step "Container user"
     [[ "$(id -un)" == amr ]] || fail "the default user is $(id -un), expected amr"
-    [[ "$(id -u):$(id -g)" == 1000:1000 ]] || fail "UID:GID is $(id -u):$(id -g), expected 1000:1000"
+    [[ "$(id -u):$(id -g)" == 1000:1001 ]] || fail "UID:GID is $(id -u):$(id -g), expected 1000:1001"
     for group in sudo dialout video plugdev; do
         id -nG | tr ' ' '\n' | grep -qx "$group" || fail "amr is not in the $group group"
     done

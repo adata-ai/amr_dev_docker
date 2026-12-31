@@ -123,7 +123,7 @@ bash docker/scripts/build.sh
 
 已經有同名的 image 時，script 會問要不要先刪除，按 `y` 刪除，按 `n` 保留。
 
-主機使用者的 UID 和 GID 都是 1000 時（用 `id -u; id -g` 查看），也可以改成直接下載已建好的 image，不用等編譯，見 [README 的方式 A](../README.md#方式-a下載已建好的-image)。
+主機使用者的 UID 是 1000、GID 是 1001 時（用 `id -u; id -g` 查看，MIC-732 都是這樣），也可以改成直接下載已建好的 image，不用等編譯，見 [README 的方式 A](../README.md#方式-a下載已建好的-image)。
 
 **確認：** 最後出現 `Image 'amr_ros2_dev:humble' built.`。
 

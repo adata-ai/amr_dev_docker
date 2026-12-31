@@ -185,9 +185,9 @@ id -u; id -g
 
 ### 方式 A：下載已建好的 image
 
-適用於上面兩個數字**都是 `1000`** 的時候。
+適用於上面兩個數字依序是 **`1000` 和 `1001`** 的時候，MIC-732 的主機使用者都是這樣。
 
-已建好的 image 是 `adatarobot/amr_ros2_dev:latest`，也就是目前發布的正式版，裡面的使用者 `amr` 固定是 UID 1000、GID 1000。下載約 5 GB，不用自己編譯：
+已建好的 image 是 `adatarobot/amr_ros2_dev:latest`，也就是目前發布的正式版，裡面的使用者 `amr` 固定是 UID 1000、GID 1001，和在 MIC-732 上用方式 B 建出來的一樣。下載約 5 GB，不用自己編譯：
 
 ```bash
 docker pull adatarobot/amr_ros2_dev:latest
@@ -202,7 +202,7 @@ docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.versi
 
 ### 方式 B：自己建 image
 
-UID 或 GID **不是 1000** 時請用這個方式，否則 workspace 裡的檔案會屬於別的使用者。想自己修改 image 時也用這個方式。
+UID 不是 `1000` 或 GID 不是 `1001` 時請用這個方式，否則 workspace 裡的檔案會屬於別的使用者或群組。想自己修改 image 時也用這個方式。
 
 請直接在要使用的 MIC-732 上建 image。過程需要連網，約需 20～40 分鐘，依網路速度而定，完成後的 image 約 5 GB。
 
