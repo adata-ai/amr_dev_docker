@@ -32,13 +32,13 @@ flowchart TD
 |---|---|---|
 | 靜態檢查 | hadolint（Dockerfile）、shellcheck（腳本）、actionlint（workflow） | `scripts/ci/lint.sh` |
 | 版本一致 | Dockerfile 的 librealsense 和 realsense-ros 要求的版本，major.minor 要相同。這兩個版本不一致時編譯不會報錯，到相機啟動時才出問題 | `scripts/ci/check_versions.sh` |
-| image 結構 | 使用者 `amr` 是 1000:1000、在 `sudo`、`dialout`、`video`、`plugdev` 群組；`sudo` 不用密碼；librealsense 版本正確，而且 apt 沒有另外裝一份；`rosdep check` 沒有缺少的相依套件；image 超過 7 GB 時警告 | `scripts/ci/image_test.sh`、`scripts/ci/test_image.sh` |
+| image 結構 | 使用者 `amr` 是 1000:1001（和 MIC-732 的主機使用者相同）、在 `sudo`、`dialout`、`video`、`plugdev` 群組；`sudo` 不用密碼；librealsense 版本正確，而且 apt 沒有另外裝一份；`rosdep check` 沒有缺少的相依套件；image 超過 7 GB 時警告 | `scripts/ci/image_test.sh`、`scripts/ci/test_image.sh` |
 | 功能 | 用 `amr` 在 image 裡 clone 鎖定版本的四個 repo 並 `colcon build`；`realsense2_camera` 連到自己編的 librealsense；三個驅動的執行檔都在；`amr_description` 的 `all`、`nurse` 兩種車型都能在沒有 RViz 的情況下發布模型，而且兩者不同 | `scripts/ci/image_test.sh` |
 | 只在 CD | Trivy 弱點掃描（只報告、不擋）；SBOM 和 provenance 隨 image 發布；推送前後都確認 `adatarobotrd/amr_ros2_dev` 不能被匿名讀取 | `cd.yml` |
 
 需要硬體的部分（相機、光達、CCU、RViz 畫面）CI 做不到，留給實車測試。
 
-在自己的電腦上也可以跑（需要 Docker）。image 測試要求使用者是 1000:1000，所以用 `build.sh` 建的 image 只有在你的 UID 和 GID 都是 1000 時才會通過；其他情況請另外建一個測試用的 image：
+在自己的電腦上也可以跑（需要 Docker）。image 測試要求使用者是 1000:1001，所以用 `build.sh` 建的 image 只有在你的 UID 是 1000、GID 是 1001 時才會通過；其他情況請另外建一個測試用的 image：
 
 ```bash
 scripts/ci/lint.sh
