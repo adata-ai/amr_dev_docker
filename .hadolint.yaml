@@ -1,0 +1,6 @@
+# hadolint settings for scripts/ci/lint.sh
+failure-threshold: warning
+ignored:
+  - DL3008  # apt versions are not pinned: ROS packages are replaced on every sync
+  - DL3003  # "cd" inside one RUN is only used for a temporary directory
+  - SC2016  # the single-quoted $ROS_WS line is meant to expand at run time

@@ -26,12 +26,13 @@ ROS 2 Humble 的 container（Ubuntu 22.04、arm64），用來在 AMR 的 MIC-732
 
 - Ubuntu 22.04 上的 ROS 2 Humble desktop（含 RViz）
 - librealsense **v2.58.3**，從原始碼編譯，使用 V4L2 後端、不開 CUDA。相機透過主機的 kernel 驅動存取，所以主機的 kernel 要打 RealSense patch。
-- 四個 repo 的相依套件，build 時用 rosdep 安裝。repo 本身不在 image 裡，而是放在你的 workspace，執行時掛載進 container。
+- 四個 repo 的相依套件，build 時用 rosdep 安裝。每個 repo 都鎖在 Dockerfile 指定的 release tag，所以同一版 image 的相依套件固定不變；鎖定的版本記在 image 裡的 `/etc/amr_ros2_dev/versions`。repo 本身不在 image 裡，而是放在你的 workspace，執行時掛載進 container。
 
 | 檔案 | 用途 |
 |---|---|
 | `dockerfile/dockerfile_amr_dev_arm64` | Image 的定義 |
 | `scripts/build.sh` | 建立 image `amr_ros2_dev:<TAG>`，TAG 預設 `humble` |
+| `scripts/ci/`、`.github/workflows/` | 自動建置、測試和發布 image，見 [CI/CD 說明](docs/ci-cd.md) |
 
 ## 1. 準備主機
 
@@ -176,6 +177,33 @@ git clone -b main https://github.com/adata-ai/amr_dev_docker.git ~/amr_dev/docke
 
 ## 2. 建立 image
 
+有兩種方式，擇一即可。兩種最後都會得到 `amr_ros2_dev:humble`，後面的步驟完全相同。先在**主機上**查自己的 UID 和 GID：
+
+```bash
+id -u; id -g
+```
+
+### 方式 A：下載已建好的 image
+
+適用於上面兩個數字**都是 `1000`** 的時候。
+
+已建好的 image 是 `adatarobot/amr_ros2_dev:latest`，也就是目前發布的正式版，裡面的使用者 `amr` 固定是 UID 1000、GID 1000。下載約 5 GB，不用自己編譯：
+
+```bash
+docker pull adatarobot/amr_ros2_dev:latest
+docker tag adatarobot/amr_ros2_dev:latest amr_ros2_dev:humble
+```
+
+查看下載的是哪一版：
+
+```bash
+docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.version" }}' amr_ros2_dev:humble
+```
+
+### 方式 B：自己建 image
+
+UID 或 GID **不是 1000** 時請用這個方式，否則 workspace 裡的檔案會屬於別的使用者。想自己修改 image 時也用這個方式。
+
 請直接在要使用的 MIC-732 上建 image。過程需要連網，約需 20～40 分鐘，依網路速度而定，完成後的 image 約 5 GB。
 
 在**主機上**用一般使用者執行，**不要加 `sudo`**，因為 script 會把目前使用者的 UID 和 GID 帶進 image：
@@ -296,7 +324,7 @@ container 和 workspace 到這裡就準備好了，原始碼和編譯都不用�
 docker rm -f amr_ros2_dev
 ```
 
-執行 `build.sh` 時會問要不要先刪除舊的 image，按 `y` 刪除，按 `n` 保留。
+用方式 A 時，重新 `docker pull` 和 `docker tag` 就會換成目前發布的正式版。用方式 B 時，執行 `build.sh` 會問要不要先刪除舊的 image，按 `y` 刪除，按 `n` 保留。
 
 ## 疑難排解
 
